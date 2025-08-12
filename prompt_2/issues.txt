@@ -1,0 +1,94 @@
+-------------------------------------------------------------------------------
+                                    Errors
+-------------------------------------------------------------------------------
+Code: #include <strings.h>
+Issue: Nonstandard / non-portable include. Exists on some platforms but generally
+    deprecated / legacy. None of the functions generally included are
+    used by the file.
+Notes: Typical functions below
+
+int    bcmp(const void *, const void *, size_t);
+void   bcopy(const void *, void *, size_t);
+void   bzero(void *, size_t);
+int    ffs(int);
+char   *index(const char *, int);
+char   *rindex(const char *, int);
+int    strcasecmp(const char *, const char *);
+int    strncasecmp(const char *, const char *, size_t);
+
+
+Code: rc = SQLConnect (hdbc, (SQLCHAR*)uid, SQL_NTS, (SQLCHAR*)pwd, SQL_NTS);
+Issue: Missing ServerName and NameLength1 parameters, resulting in a
+    compile error.
+Notes: Appropriate signature below
+
+SQLRETURN SQLConnect(  
+     SQLHDBC        ConnectionHandle,  
+     SQLCHAR *      ServerName,  
+     SQLSMALLINT    NameLength1,  
+     SQLCHAR *      UserName,  
+     SQLSMALLINT    NameLength2,  
+     SQLCHAR *      Authentication,  
+     SQLSMALLINT    NameLength3);  
+
+
+Code: ptr = (char*)&dataStruct3[0].length1; for (i=0; i < 8; i++) //...
+Issue: This assumes that a pointer is 8 bytes, which it might not be
+Notes: Should use something like sizeof(void*) instead of 8, to handle
+    32-bit platforms or at least to convey intent more clearly.
+
+-------------------------------------------------------------------------------
+                                   Warnings
+-------------------------------------------------------------------------------
+Code: SQLError
+Issue: Deprecated function, should be SQLGetDiagRec in ODBC 3.x, and the
+    code specifies version 3 with SQL_OV_ODBC3
+Notes: https://learn.microsoft.com/en-us/sql/odbc/reference/syntax/sqlerror-function?view=sql-server-ver16
+
+
+Code: SQLDisconnect (hdbc);
+Issue: Does not check the return code, which could indicate the connection
+    didn't close
+    This could result in idle sessions on the server.
+Notes: For example, a return code of SQL_ERROR with a SQLSTATE of 25000 would
+    mean the connection is still open due to an incomplete transaction
+https://learn.microsoft.com/en-us/sql/odbc/reference/syntax/sqldisconnect-function?view=sql-server-ver16
+
+
+Code: printf ("%s: will connect to data source '%s' as user '%s/%s'.\n", 
+    argv[0], driver, uid, pwd);
+Issue: I would prefer we not print the password out like that.
+    It might also be preferable to use something like termios.h to read
+    the password in a way that doesn't print it on the screen or keep it in
+    the terminal history, if we *have to* read a password from command line.
+
+
+Code: DataInfoStruct dataStruct[32] ;
+Issue: dataStruct/dataStruct2/dataStruct3 are arrays, but only the first
+    index (0) is ever accessed. These are over a kilobyte each, so we really
+    should make these not arrays.
+
+-------------------------------------------------------------------------------
+                                    Misc
+-------------------------------------------------------------------------------
+
+Code: (not included) #include <windows.h>
+Notes: I'm on windows, needed that to get types as part of <sqlext.h>.
+    Probably fine on linux.
+
+
+Code: rc = SQLBindCol (hstmt, 1, SQL_C_CHAR, //... next few columns
+Issue: Code for populating data structs is almost exactly duplicated 3 times
+Notes: Should probably consider making this column binding a function if this
+    code is going to change in the future or more columns would be added.
+
+
+Code: short length2 ;
+Issue: Unused field
+Notes: This should be removed or renamed to indicate intent more specifically
+    than "length2"
+
+
+Code: rc = SQLFreeStmt (hstmt, SQL_UNBIND);
+Issue: We store the return code but don't check it, might as well check for
+    and log errors here like the rest do
