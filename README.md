@@ -16,6 +16,8 @@ Assumptions:
 * The function name will not be found in strings or comments, or at least we don't care about preserving the name in those cases
 * If the target database uses the same name as what we provide, the query does not need to be changed
 
+The actual function is `string_replace`, defined at the bottom of `/src/dbms.c`.
+
 ## Prompt 2
 
 Using the Microsoft ODBC API Reference please find the issues with the following c based odbc demo application.
